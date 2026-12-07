@@ -1,92 +1,215 @@
-# UX-Spec: kurstool
+# UX-Spec: tevis
 
-Diese Datei ist die Vorlage für `docs/UX.md` in jedem neuen Repo. Sie wird vor der ersten Codezeile ausgefüllt. Alle Befehle sind so abtippbar, wie ein Mensch sie im Terminal eingibt. Beispielwerte (Tool `kurstool`, Kursnummern, Mails auf `.invalid`) werden durch die echten Werte des Projekts ersetzt.
+`tevis` ist ein inoffizielles Kommandozeilenwerkzeug für den TEVIS-Terminservice
+von ekom21 und verwandten Instanzen. Es ist nicht mit ekom21 verbunden. Menschen
+suchen damit nach Behörden, Anliegen und freien Terminen und reservieren einen
+Termin. TEVIS kennt kein Konto und keinen Login: Die persönlichen Daten werden
+lokal im Profil gespeichert und erst beim verbindlichen Schritt an die Behörde
+gesendet.
 
-Ablauf beim Ausfüllen:
-
-1. Website live öffnen und die drei wichtigsten Aufgaben eines Menschen heraussuchen.
-2. Jede Aufgabe als Sitzung mitschreiben: Befehl, Eingabe, erwartete Ausgabe.
-3. Lesende Routen und alle Formularschritte der schreibenden Aktion ergänzen.
-4. Fixtures unter `tests/fixtures/ux/` ablegen.
-5. `python tests/harness/ux_check.py --spec-only` laufen lassen; erst bei grünem UX01 weiterbauen.
+Die Spezifikation wurde am 07.12.2026 live gegen
+`https://tevis.ekom21.de/fra/` erkundet (Schritte 1 bis 5, ohne Absenden der
+verbindlichen Reservierung). Der letzte Schritt ist nachgebaut und als
+`synthetisch` markiert.
 
 ## Meta
 
-Das Meta-Objekt benennt den Befehlsnamen im PATH, den Installationsbefehl und alle Umgebungsvariablen. `base_url_env` ist Pflicht, sobald es Routen oder Formsteps gibt. `credential_env` führt dazu, dass das Tool einen `login`-Befehl haben muss.
+`TEVIS_BASE_URL` überschreibt die Basis-URL. `TEVIS_HEUTE` friert das Datum für
+deterministische Tests ein. `TEVIS_NAME` und `TEVIS_EMAIL` sind nur ein
+Fallback für Agenten; `tevis profil` fragt im Terminal weiterhin interaktiv.
+Es gibt bewusst kein `credential_env` und keinen `login`-Befehl.
 
 ```ux-meta
-{"tool": "kurstool",
- "install": "pipx install git+https://github.com/smlfg/kurstool-cli",
- "base_url_env": "KURSTOOL_BASE_URL",
- "env": {"KURSTOOL_STATUSGRUPPE": "studierende"},
- "credential_env": ["KURSTOOL_LOGIN_USER", "KURSTOOL_LOGIN_PASSWORD"]}
+{"tool": "tevis",
+ "install": "pipx install git+https://github.com/smlfg/tevis-cli",
+ "base_url_env": "TEVIS_BASE_URL",
+ "env": {"TEVIS_HEUTE": "2026-12-07",
+         "TEVIS_NAME": "Erika Mustermann",
+         "TEVIS_EMAIL": "erika@example.invalid"}}
 ```
 
 ## Sitzungen
 
-Jede Sitzung ist eine Nutzer-Aufgabe. Es müssen mindestens drei sein, darunter Login, Suche per Name und eine schreibende Aktion. `$` ist ein Befehl, `>` eine Eingabe, `<` eine erwartete Ausgabe und `!` der erwartete Exit-Code. Der Installationsbefehl wird von der Harness durch eine lokale Installation in ein frisches venv ersetzt.
+### Installation und Kommune wählen
 
-### Installation und Login
-
-Der Login fragt im Terminal interaktiv nach Benutzer und Passwort. Das Passwort wird nicht angezeigt und nicht gespeichert; die Sitzung landet im Schlüsselbund oder in einer Datei mit Rechten 0600. Die Zugangsdaten stammen aus einem Testkonto, nie aus echten Daten.
+`tevis kommune` merkt sich die Standard-Kommune in der lokalen Konfiguration.
+`tevis behoerden` zeigt die Funktionseinheiten der Kommune mit ihren Namen,
+damit niemand interne IDs nachschlagen muss.
 
 ```ux-session
-$ pipx install git+https://github.com/smlfg/kurstool-cli
-< kurstool
-$ kurstool login
-< Benutzer:
-> max.mustermann@example.invalid
-< Passwort:
-> geheim
-< Login erfolgreich
+$ pipx install git+https://github.com/smlfg/tevis-cli
+$ tevis kommune Frankfurt
+< Standard-Kommune: Frankfurt am Main
+$ tevis behoerden
+< Bürgeramt Frankfurt
+< Kraftfahrzeug-Zulassungsbehörde Frankfurt
+< Fahrerlaubnisbehörde Frankfurt
+< Stadtschulamt Frankfurt
+< Fundbüro Frankfurt
+< Versicherungsamt Frankfurt
 ! exit 0
 ```
 
-### Kurse nach Namen suchen
+### Anliegen nach Namen suchen
 
-Der Suchbegriff ist positional. Die Ausgabe zeigt Namen und Kursnummer, damit ein Mensch ohne Nachschlagen weiterarbeiten kann.
+Der Suchbegriff ist positional. Die Ausgabe nennt Anliegen und Funktionseinheit,
+damit ein Mensch direkt weiterarbeiten kann. Bei mehreren Treffern erscheint im
+Terminal eine nummerierte Auswahl.
 
 ```ux-session
-$ kurstool search volleyball
-< 1) Volleyball Anfänger (Kurs 32304)
-< 2) Volleyball Fortgeschritten (Kurs 32305)
+$ tevis anliegen Personalausweis
+< 1) Personalausweis (Beantragung) [Bürgeramt Frankfurt]
+< 2) Vorläufiger Personalausweis (Beantragung) [Bürgeramt Frankfurt]
 ! exit 0
 ```
 
-### Kurs verbindlich buchen
+### Profil hinterlegen statt Login
 
-Die schreibende Aktion zeigt zuerst Kurs, Ort und Preis. Danach fragt sie mit Default Nein. Erst nach `j` werden alle Formularschritte bis zur endgültigen Bestätigung gesendet. Bei `N` endet der Befehl ohne Request an einen Schritt ohne `before_confirm`.
+TEVIS verlangt kein Konto. Das Profil liegt unter
+`~/.config/tevis-cli/profil`, das Verzeichnis mit Rechten 0700, die Datei mit
+0600. Das Telefonfeld ist optional und wird hier leer gelassen.
 
 ```ux-session
-$ kurstool book "Volleyball Anfänger"
-< Kurs: Volleyball Anfänger (32304)
-< Ort: Sporthalle Nord
-< Preis: 25,00 EUR
-< Buchung verbindlich? [j/N]
+$ tevis profil
+< Name:
+> Erika Mustermann
+< E-Mail:
+> erika@example.invalid
+< Telefon (optional):
+>
+< Profil gespeichert: ~/.config/tevis-cli/profil
+! exit 0
+```
+
+### Nächste Termine vor 10 Uhr
+
+`tevis termine` löst Anliegen und Standort auf Namen auf und zeigt eine Tabelle
+mit Datum, Wochentag, Uhrzeit und Standort. `--vor 10:00` filtert clientseitig,
+bevor die Ausgabe begrenzt wird. Die Beispielseite enthält auch spätere
+Uhrzeiten; sie erscheinen hier nicht.
+
+```ux-session
+$ tevis termine Personalausweis --vor 10:00
+< Nr  Datum       Wochentag  Uhrzeit  Standort
+< 1   08.12.2026  Dienstag   08:15    Bürgeramt Zentrale
+< 2   11.12.2026  Freitag    08:05    Bürgeramt Zentrale
+< 3   11.12.2026  Freitag    09:00    Bürgeramt Zentrale
+< 4   15.12.2026  Dienstag   07:30    Bürgeramt Zentrale
+< 5   18.12.2026  Freitag    09:55    Bürgeramt Zentrale
+! exit 0
+```
+
+### Spätere Wochen an einem anderen Standort
+
+Reicht das Standardfenster nicht, fragt das Werkzeug weitere Wochen bis `--bis`
+ab. Die Beispielseite liefert für den 21.12.2026 Termine in Harheim.
+
+```ux-session
+$ tevis termine Personalausweis --standort "Bürgeramt Außenstelle Harheim" --bis 31.12.2026 --limit 3
+< Nr  Datum       Wochentag  Uhrzeit  Standort
+< 1   21.12.2026  Montag     12:00    Bürgeramt Außenstelle Harheim
+< 2   21.12.2026  Montag     12:05    Bürgeramt Außenstelle Harheim
+< 3   21.12.2026  Montag     12:10    Bürgeramt Außenstelle Harheim
+! exit 0
+```
+
+### Keine Termine im Zeitraum
+
+Null Treffer mit Exit 0 gibt es nur, wenn die Seite das ausdrücklich meldet
+(„Keine Zeiten verfügbar“ / „Kein freier Termin verfügbar“). Ein WAF-Fehler
+oder eine unerwartete Seite ist kein leerer Treffer.
+
+```ux-session
+$ tevis termine Personalausweis --standort "Bürgeramt Zentrale" --ab 28.12.2026 --bis 10.01.2027
+< Keine freien Termine für "Personalausweis (Beantragung)" im Zeitraum 28.12.2026–10.01.2027.
+! exit 0
+```
+
+### Termin verbindlich buchen
+
+`tevis termine` legt die gefundenen Termine inklusive der versteckten
+Formularfelder in der Sitzung ab. `tevis buchen` zeigt zuerst Termin, Standort,
+Datum, Name und E-Mail. Das Öffnen des Personalformulars (POST `/suggest`) ist
+kein verbindlicher Schritt und darf vor der Bestätigung passieren; die
+Rechenaufgabe aus Schritt 5 wird vor der Sicherheitsabfrage abgefragt. Erst nach
+`j` wird POST `/personaldata` gesendet. `N` beendet ohne verbindlichen Request.
+
+```ux-session
+$ tevis termine Personalausweis --vor 10:00
+< 1   08.12.2026  Dienstag   08:15    Bürgeramt Zentrale
+< 2   11.12.2026  Freitag    08:05    Bürgeramt Zentrale
+$ tevis buchen 1
+< Termin: Personalausweis (Beantragung)
+< Standort: Bürgeramt Zentrale
+< Datum: Dienstag, 08.12.2026, 08:15 Uhr
+< Name: Erika Mustermann
+< E-Mail: erika@example.invalid
+< Sicherheitsabfrage (Ergebnis der Rechenaufgabe):
+> 42
+< Termin verbindlich buchen? [j/N]
 > j
-< Buchung bestätigt
-< Bestätigungsnummer: KB-2026-0042
+< Termin reserviert. Bitte bestätigen Sie den Link in der Bestätigungsmail.
 ! exit 0
 ```
 
 ## Lesende Routen
 
-Hier stehen alle Routen, die die Sitzungen gegen den Fake-Server brauchen. `path` wird ohne Querystring exakt verglichen; `query_contains` ist optional. Der Login ist ein POST, löst aber keine Buchung aus und gehört deshalb zu den lesenden Routen. Die Antwortdateien liegen relativ zum Repo.
+Die Routen bilden den erkundeten Ablauf ab. `/suggest` mit
+`filter_date_from=28.12.2026` liefert die ausdrückliche Leermeldung; ein anderer
+späterer Zeitraum liefert das Harheimer Fenster. Die spezifischen Routen stehen
+vor der allgemeinen `/suggest`-Route. `POST /location` antwortet im Fake mit der
+Standortseite; das Werkzeug ruft danach `GET /suggest` auf.
 
 ```ux-routes
-[{"method":"POST","path":"/login","response":"tests/fixtures/ux/login_erfolg.html","status":200,"content_type":"text/html; charset=utf-8"},
- {"method":"GET","path":"/kurse","query_contains":"volleyball","response":"tests/fixtures/ux/kurse.html","status":200,"content_type":"text/html; charset=utf-8"},
- {"method":"GET","path":"/kurse/32304","response":"tests/fixtures/ux/kurs_32304.html","status":200,"content_type":"text/html; charset=utf-8"}]
+[{"method": "GET", "path": "/", "response": "tests/fixtures/ux/start.html", "status": 200, "content_type": "text/html; charset=utf-8"},
+ {"method": "GET", "path": "/select2", "query_contains": "md=13", "response": "tests/fixtures/ux/select2_buergeramt.html", "status": 200, "content_type": "text/html; charset=utf-8"},
+ {"method": "GET", "path": "/location", "query_contains": "cnc-5890=1", "response": "tests/fixtures/ux/location.html", "status": 200, "content_type": "text/html; charset=utf-8"},
+ {"method": "POST", "path": "/location", "response": "tests/fixtures/ux/location.html", "status": 200, "content_type": "text/html; charset=utf-8"},
+ {"method": "GET", "path": "/suggest", "query_contains": "filter_date_from=28.12.2026", "response": "tests/fixtures/ux/suggest_keine_zeiten.html", "status": 200, "content_type": "text/html; charset=utf-8"},
+ {"method": "GET", "path": "/suggest", "query_contains": "filter_date_from=", "response": "tests/fixtures/ux/suggest_later.html", "status": 200, "content_type": "text/html; charset=utf-8"},
+ {"method": "GET", "path": "/suggest", "response": "tests/fixtures/ux/suggest.html", "status": 200, "content_type": "text/html; charset=utf-8"}]
 ```
 
 ## Formularschritte der schreibenden Aktion
 
-Die Liste enthält ALLE Requests in Reihenfolge, bis die Buchung endgültig bestätigt ist. `sends` nennt Feldnamen, die im Body vorkommen müssen; ein `*` am Ende erlaubt Präfix-Treffer. `before_confirm: true` ist nur für Schritte erlaubt, die vor der `[j/N]`-Frage laufen und nichts verbindlich auslösen, zum Beispiel das Öffnen des Formulars. `live: erkundet` heißt lesend auf der echten Seite gesehen, `live: synthetisch` heißt nachgebaut und als solches markiert.
+Schritt 1 wurde live erkundet: POST `/suggest` wählt den Termin aus und zeigt das
+Personalformular, reserviert aber noch nichts. Schritt 2 ist die verbindliche
+Reservierung. Er wurde live nie abgesendet, weil Schritt 5 eine Bild-Rechenaufgabe
+verlangt; die Antwortseite ist nachgebaut und als `synthetisch` markiert.
 
 ```ux-formsteps
-[{"id":"formular_oeffnen","method":"POST","path":"/buchen/32304","sends":["kurs_id"],"response":"tests/fixtures/ux/buchen_formular.html","before_confirm":true,"live":"erkundet"},
- {"id":"teilnehmerdaten","method":"POST","path":"/buchen/32304","sends":["vorname","nachname","email","statusgruppe"],"response":"tests/fixtures/ux/buchen_uebersicht.html","live":"synthetisch"},
- {"id":"verbindlich","method":"POST","path":"/buchen/32304","sends":["bestaetigungstoken"],"response":"tests/fixtures/ux/buchen_bestaetigt.html","final":true,"live":"synthetisch"}]
+[{"id": "termin_oeffnen", "method": "POST", "path": "/suggest", "sends": ["start", "end", "day", "block", "hour", "week", "date", "cal", "checksum", "pow_token", "pow_nonce"], "response": "tests/fixtures/ux/personaldata.html", "before_confirm": true, "live": "erkundet"},
+ {"id": "persoenliche_daten", "method": "POST", "path": "/personaldata", "sends": ["vorname", "nachname", "email", "emailCheck", "captcha_code", "hunangskrukka", "pow_token", "pow_nonce"], "response": "tests/fixtures/ux/bestaetigung.html", "final": true, "live": "synthetisch"}]
 ```
 
-Der letzte Schritt trägt `"final": true`. Fehlt ein Schritt oder endet die Aktion nach dem ersten Request, meldet `ux_check.py` UX08 und `ux_session.py` bricht den Lauf ab. Beide Gates müssen grün sein, bevor der Build als fertig gilt.
+## Erkundete TEVIS-Instanzen
+
+Am 07.12.2026 geprüft; alle antworteten mit HTTP 200 und „Schritt 1 von 6“.
+Die Liste ist der Anfang der im Paket hinterlegten Kommune-zu-URL-Tabelle.
+
+- Frankfurt am Main: `https://tevis.ekom21.de/fra/`
+- Darmstadt: `https://tevis.ekom21.de/dar/`
+- Darmstadt-Dieburg: `https://tevis.ekom21.de/stdar/`
+- Schmitten: `https://tevis.ekom21.de/ttz/`
+- Eiterfeld: `https://tevis.ekom21.de/etd/`
+- ekom21 Bürgerservice: `https://tevis.ekom21.de/ek21/`
+- Stadt Offenbach: `https://tevis.ekom21.de/offkul/`
+- hbe Bürgerservice: `https://tevis.ekom21.de/hbe/`
+- Landkreis Lüneburg: `https://landkreis-lueneburg.termine-reservieren.online/`
+- Verbandsgemeinde Konz: `https://vg-konz.termine-reservieren.online/`
+- Stadt Oranienburg: `https://stadt-oranienburg.termine-reservieren.online/`
+
+## Betriebsnotizen
+
+- TEVIS nutzt eine Cookie-Sitzung. Das Werkzeug speichert nur die Cookies der
+  Ziel-Instanz, nie fremde Cookies.
+- Die Airlock-WAF antwortet zeitweise mit 303 auf `/error_path/400.html` oder
+  mit einer 400-Seite. Das ist kein leerer Termin. Das Werkzeug folgt der
+  Fehlerseite einmal, wartet kurz und versucht es erneut; nach mehreren
+  Fehlversuchen endet es mit Exit 3 (temporärer Fehler) und nennt den nächsten
+  Schritt.
+- Anfragen laufen sequenziell mit mindestens einer Sekunde Abstand. `watch`
+  fragt höchstens alle fünf Minuten.
+- Schritt 5 verlangt Vorname, Nachname, E-Mail, E-Mail-Wiederholung und die
+  Rechenaufgabe. Ein Honeypot-Feld `hunangskrukka` bleibt leer. Telefon und
+  Datenschutz-Checkbox gibt es in diesem Formular nicht.
