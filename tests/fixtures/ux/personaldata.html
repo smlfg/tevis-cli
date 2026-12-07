@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Schritt 5 von 6: Eingabe der persönlichen Daten</title></head>
+<body>
+<h1>Schritt 5 von 6 : Eingabe der persönlichen Daten</h1>
+<h2>Bürgeramt Frankfurt - Eingabe der persönlichen Daten für den Termin</h2>
+<form method="post" action="personaldata?cal=1050&amp;cnc=5890&amp;mdt=331" class="row cal-reservation">
+<input type="hidden" id="pow_data" value="{&quot;challenge&quot;:&quot;beispiel&quot;,&quot;difficulty&quot;:1,&quot;timestamp&quot;:0,&quot;hmac&quot;:&quot;synthetisch&quot;}">
+<label for="vorname">Vorname <span class="redBoldText">* Pflichtfeld</span></label>
+<input type="text" name="vorname" id="vorname" value="" required="required">
+<label for="nachname">Nachname <span class="redBoldText">* Pflichtfeld</span></label>
+<input type="text" name="nachname" id="nachname" value="" required="required">
+<label for="email">E-Mail <span class="redBoldText">* Pflichtfeld</span></label>
+<input type="email" name="email" id="email" value="" required="required">
+<label for="emailwhlg">E-Mail - Wiederholung <span class="redBoldText">* Pflichtfeld</span></label>
+<input type="email" name="emailCheck" id="emailwhlg" value="" required="required">
+<input type="text" name="hunangskrukka" id="hunangskrukka" value="">
+<label for="captcha_result">Ergebnis der Rechenaufgabe: <span class="redBoldText">* Pflichtfeld</span></label>
+<input type="text" name="captcha_code" id="captcha_result" value="" required="required" autocomplete="off">
+<input type="hidden" name="pow_token" value="">
+<input type="hidden" name="pow_nonce" value="">
+<button type="submit" name="submit" id="chooseTerminButton" value="Reservieren">Reservieren</button>
+</form>
+</body>
+</html>
