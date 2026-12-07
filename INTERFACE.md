@@ -131,9 +131,11 @@ Ablauf:
 4. Im TTY `Termin verbindlich buchen? [j/N]` (Default Nein).
    - `N`: kein verbindlicher Request, Exit 0.
    - `j`: **alle** Formularschritte inklusive `POST /personaldata` senden.
-5. Ohne TTY und ohne `--confirm`: nur Vorschau, kein verbindlicher Request,
-   Exit 0 mit `"gebucht": false`. Mit `--confirm`: ohne Rückfrage alle Schritte
-   senden (nur für Agenten).
+5. Ohne TTY **oder** mit `--json` und ohne `--confirm`: nur Vorschau, kein
+   verbindlicher Request, Exit 0 mit `"gebucht": false`. Mit `--confirm`: ohne
+   Rückfrage alle Schritte senden (nur für Agenten). `--json` fragt nie
+   interaktiv nach Captcha oder `[j/N]`; ohne `--confirm` wird nichts
+   Verbindliches gesendet.
 
 - Text bei Erfolg: `Termin reserviert. Bitte bestätigen Sie den Link in der
   Bestätigungsmail.`
@@ -167,7 +169,8 @@ Kontoanlage.
 
 - Im TTY interaktive Abfrage: `Name:`, `E-Mail:`, `Telefon (optional):`.
 - `TEVIS_NAME`, `TEVIS_EMAIL`, `TEVIS_TELEFON` sind nur ein Fallback für
-  Agenten; im TTY fragt `tevis profil` weiterhin interaktiv.
+  Agenten. Im TTY ohne `--json` fragt `tevis profil` weiterhin interaktiv;
+  mit `--json` oder ohne TTY werden die Env-Werte ohne Prompt übernommen.
 - Datei `~/.config/tevis-cli/profil` (Modus 0600), Ordner
   `~/.config/tevis-cli` (0700). `--loeschen` löscht idempotent; Exit 0.
 - JSON: `{"name": "...", "email": "...", "telefon": "...", "gespeichert": true, "pfad": "..."}`
