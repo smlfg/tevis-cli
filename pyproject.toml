@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tevis-cli"
+version = "0.1.0"
+description = "Inoffizielles CLI für den TEVIS-Terminservice (Kommunix/ekom21)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "smlfg" }]
+license = { text = "MIT" }
+dependencies = ["httpx>=0.24"]
+
+[project.scripts]
+tevis = "tevis.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
