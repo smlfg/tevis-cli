@@ -41,9 +41,10 @@ $ pipx install git+https://github.com/smlfg/tevis-cli
 $ tevis kommune Frankfurt
 < Standard-Kommune: Frankfurt am Main
 $ tevis behoerden
-< Bürgeramt Frankfurt
 < Kraftfahrzeug-Zulassungsbehörde Frankfurt
 < Fahrerlaubnisbehörde Frankfurt
+< 35.13 Ausbildung, Studium, EU Frankfurt
+< Bürgeramt Frankfurt
 < Stadtschulamt Frankfurt
 < Fundbüro Frankfurt
 < Versicherungsamt Frankfurt
