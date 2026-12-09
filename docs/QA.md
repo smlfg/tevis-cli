@@ -1,7 +1,8 @@
 # Pflicht-QA: tevis
 
 - Datum: 09.12.2026
-- Version/Commit: `tevis 0.1.0`, getesteter Stand `d87793a`
+- Version/Commit: `tevis 0.1.0`, getesteter Stand `d87793a`, behobene FAILs
+  `1d4143e`/`7c1de95` (Nachprüfung unten)
 - Installation: `pipx install git+https://github.com/smlfg/tevis-cli`
   (Protokoll `scratch/qa/pipx-install.log`); alle Aufrufe über
   `PATH=$PWD/scratch/pipx/bin:$PATH`, nicht aus `scratch/venv`.
@@ -13,8 +14,8 @@
 
 ## Ergebnis
 
-**38 von 41 Prüfungen OK, 3 FAIL (offen).**
-`pytest -q`: 86 passed.
+**41 von 41 Prüfungen OK.**
+`pytest -q`: 91 passed (nach den Fixes).
 
 ## Prüfungen
 
@@ -52,36 +53,34 @@
 | 30 | Live `--wochentag`+`--nach` | `… --wochentag fr --nach 09:00 --limit 10` | nur Fr, ≥ 09:00 | OK | 10 Treffer, alle korrekt |
 | 31 | Live `--ab`/`--bis` | `… --ab 15.12.2026 --bis 15.12.2026 --limit 5` | nur 15.12. | OK | 5 Treffer, alle 15.12. |
 | 32 | Live `--limit` | `… --limit 3` | 3 eindeutige, sortiert | OK | 3 Treffer |
-| 33 | Live-Standort in der Trefferliste | `tevis termine Personalausweis --limit 3` | plausibler Standort, z. B. `Bürgeramt Zentrale` | **FAIL** | Spalte zeigt `gewählt: ";` statt Standort |
-| 34 | Live `--standort`-Filter | `… --standort "Bürgeramt Zentrale" --limit 3` | Treffer am Standort | **FAIL** | `anzahl: 0` trotz 269 vorhandener Slots (Exit 0) |
+| 33 | Live-Standort in der Trefferliste | `tevis termine Personalausweis --limit 3` | plausibler Standort, z. B. `Bürgeramt Zentrale` | OK (nach Fix 1d4143e) | `standort: Bürgeramt Zentrale`, Exit 0 (`scratch/qa/s6-live-termine.json`) |
+| 34 | Live `--standort`-Filter | `… --standort "Bürgeramt Zentrale" --limit 3` | Treffer am Standort | OK (nach Fix 1d4143e) | 3 Treffer an `Bürgeramt Zentrale`, Exit 0 (`scratch/qa/s6-live-standort.json`) |
 | 35 | WAF-400 ist kein leeres Ergebnis | mehrere Live-Läufe | Exit 3 + „später erneut“ | OK | `Airlock-WAF … kein leeres Ergebnis`, Exit 3 |
-| 36 | Live `--url` andere Kommune | `tevis behoerden --url …/dar/` | richtiger Ort/Name | **FAIL** | mit Standard Frankfurt: `kommune: Frankfurt am Main`, Namen `Ausländerwesen Frankfurt`; frisch: `Ausländerwesen` + `die gewählte Instanz` |
+| 36 | Live `--url` andere Kommune | `tevis behoerden --url …/dar/` | richtiger Ort/Name | OK (nach Fix 7c1de95) | `kommune: Darmstadt`, Namen `Ausländerwesen Darmstadt`, … (`scratch/qa/s6-live-dar.json`) |
 | 37 | Live Kommunen-Umlaut | `tevis kommunen lueneburg`, `tevis kommune Lüneburg` | 1 Treffer, gesetzt | OK | `Landkreis Lüneburg` |
 | 38 | `--help`/`--version` | `tevis --help`, `--version`, `termine --help` | Exit 0 | OK | Exit 0 |
 | 39 | Text statt JSON im TTY | pty-Läufe gegen Fake | lesbare Tabelle | OK | Tabelle `Nr Datum … Standort` |
 | 40 | Fehler nennen nächsten Schritt | ungültige Werte, Netzfehler | Hinweis, kein Traceback | OK | `Nächster Schritt: …` |
 | 41 | EOF/Strg+D | `script -qc "tevis profil"` mit EOF | sauberer Abbruch | OK | `Fehler: Eingabe beendet.`, Exit 1 |
 
-## Offene FAILs
+## Nachprüfung (behobene FAILs)
 
-1. **Live-Standort falsch geparst (Nr. 33/34).**
-   `parse_suggest` liest „Standort“ aus dem JavaScript-Text
-   `Sie haben folgenden Standort gewählt:` statt aus dem Infobox-Feld
-   `<span class='infobox_text'>Standort</span> … >Bürgeramt Zentrale, Zeil 3…`.
-   Folge: Die Spalte `Standort` zeigt `gewählt: ";`, und `--standort
-   "Bürgeramt Zentrale"` filtert alle echten Slots weg und meldet fälschlich
-   `anzahl: 0` bei Exit 0. Beleg: `scratch/qa/live-probe2.log`,
-   `scratch/qa/live-suggest.html`, `scratch/qa/live-standort-filter.log`.
-   Reproduktion: `tevis termine Personalausweis --standort "Bürgeramt Zentrale" --url https://tevis.ekom21.de/fra/`.
-2. **`--url` einer anderen Kommune erbt den Standard-Kommunennamen (Nr. 36).**
-   `_basis()` liefert immer `store.standard_kommune()`; dadurch erscheinen bei
-   `--url https://tevis.ekom21.de/dar/` die Darmstädter Einheiten als
-   `Ausländerwesen Frankfurt` und `kommune: Frankfurt am Main`. Ohne
-   Standard-Kommune lauten sie korrekt `Ausländerwesen`/`die gewählte Instanz`.
-   Beleg: `scratch/qa/live-semantic.log`.
-3. **QA-Gesamtergebnis daher nicht grün.** Nach Workflow Schritt 6 gehen die
-   FAILs zurück an die Entwicklung (Schritt 4); das Gate wurde nicht
-   aufgeweicht.
+1. **Live-Standort falsch geparst (Nr. 33/34) – behoben in `1d4143e`.**
+   `parse_suggest` liest den Standort jetzt zuerst aus dem Infobox-Feld
+   `<span class='infobox_text'>Standort</span></dt><dd …>…</dd>` (nur der
+   Name vor dem ersten Komma); der Übersichtstext bleibt als Fallback für
+   Fixtures. Live nachgeprüft: `--limit 3` zeigt `Bürgeramt Zentrale`, der
+   `--standort`-Filter liefert 3 Treffer (Exit 0). Tests:
+   `tests/unit/test_parse.py`.
+2. **`--url` einer anderen Kommune erbt den Standard-Kommunennamen (Nr. 36) –
+   behoben in `7c1de95`.** `_basis()` löst den Kommunennamen zur gewählten URL
+   auf (`name_zu_url`); eine unbekannte explizite `--url` nutzt neutral
+   „die gewählte Instanz“. `TEVIS_BASE_URL` für den Fake-Server behält die
+   gespeicherte Kommune. Live nachgeprüft: `behoerden --url …/dar/` liefert
+   `kommune: Darmstadt` und `Ausländerwesen Darmstadt`. Tests:
+   `tests/unit/test_basis.py`.
+3. **QA-Gesamtergebnis grün.** `ux_check.py` und `ux_session.py` enden nach den
+   Fixes mit Exit 0; das Gate wurde nicht aufgeweicht.
 
 ## Nicht durchgeführt
 
