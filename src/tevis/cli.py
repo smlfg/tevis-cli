@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from . import __version__, store
 from .client import Client, SourceError
-from .kommunen import suche
+from .kommunen import name_zu_url, suche
 from .parse import parse_personalformular
 from .service import (
     Anliegen,
@@ -202,16 +202,23 @@ def _heute() -> dt.date:
 
 
 def _basis(args: argparse.Namespace) -> tuple[str, str]:
-    url = getattr(args, "url", None) or os.environ.get("TEVIS_BASE_URL")
-    if not url:
-        url = store.standard_base_url()
-    kommune = store.standard_kommune() or "die gewählte Instanz"
+    explizit_url = getattr(args, "url", None)
+    env_url = os.environ.get("TEVIS_BASE_URL")
+    url = explizit_url or env_url or store.standard_base_url()
     if not url:
         raise SourceError(
             4,
             "Keine Standard-Kommune gesetzt.",
             "Zuerst `tevis kommune NAME` ausführen oder --url bzw. TEVIS_BASE_URL setzen.",
         )
+    kommune = name_zu_url(str(url))
+    if kommune is None:
+        if explizit_url:
+            # --url auf eine unbekannte Instanz: kein Standardname erfinden.
+            kommune = "die gewählte Instanz"
+        else:
+            # TEVIS_BASE_URL (z. B. Fake-Server) übernimmt die gewählte Kommune.
+            kommune = store.standard_kommune() or "die gewählte Instanz"
     return str(url), kommune
 
 

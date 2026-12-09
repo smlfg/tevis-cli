@@ -81,3 +81,14 @@ def finde(begriff: str, kandidaten: Iterable[Kommune] | None = None) -> list[Kom
     """Treffer für einen Suchbegriff (Substring, Umlaute egal)."""
     quelle = list(KOMMUNEN if kandidaten is None else kandidaten)
     return [kommune for kommune in quelle if kommune.passt(begriff)]
+
+
+def name_zu_url(url: str | None) -> str | None:
+    """Name der bekannten Kommune zu einer Basis-URL (ohne Schrägstrich-Vergleich)."""
+    if not url:
+        return None
+    ziel = str(url).rstrip("/")
+    for kommune in KOMMUNEN:
+        if kommune.url.rstrip("/") == ziel:
+            return kommune.name
+    return None
