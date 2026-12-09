@@ -199,6 +199,20 @@ def parse_standorte(html: str) -> list[Standort]:
     return standorte
 
 
+def _standort_aus_infobox(html: str) -> str:
+    """Standort aus dem Infobox-Feld ``Standort`` lesen (nicht aus JS-Texten)."""
+    treffer = re.search(
+        r"<span[^>]*class=['\"][^'\"]*infobox_text[^'\"]*['\"][^>]*>\s*"
+        r"Standort\s*</span>\s*</dt>\s*<dd\b[^>]*>(.*?)</dd>",
+        html,
+        re.I | re.S,
+    )
+    if not treffer:
+        return ""
+    text = re.sub(r"\s+", " ", _sichtbarer_text(treffer.group(1))).strip()
+    return text.split(",", 1)[0].strip()
+
+
 def _datum_aus_header(block: str) -> str:
     treffer = list(
         re.finditer(
@@ -240,13 +254,15 @@ def parse_suggest(html: str) -> SuggestSeite:
         or "kein freier termin verfügbar" in nieder
     )
 
-    standort_treffer = re.search(
-        r"Standort\s+(.*?)(?:,|\s*<br|\s*</p|\n)", html, re.I | re.S
-    )
-    if standort_treffer:
-        seite.standort = re.sub(
-            r"\s+", " ", _sichtbarer_text(standort_treffer.group(1))
-        ).strip()
+    seite.standort = _standort_aus_infobox(html)
+    if not seite.standort:
+        standort_treffer = re.search(
+            r"Standort\s+(.*?)(?:,|\s*<br|\s*</p|\n)", html, re.I | re.S
+        )
+        if standort_treffer:
+            seite.standort = re.sub(
+                r"\s+", " ", _sichtbarer_text(standort_treffer.group(1))
+            ).strip()
 
     filter_form = re.search(
         r'<form[^>]*id="suggest_filter_form"[^>]*>(.*?)</form>', html, re.I | re.S
